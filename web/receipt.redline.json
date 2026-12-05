@@ -65,11 +65,11 @@
   "schema": "redline.receipt/1",
   "signature": {
     "alg": "ed25519",
-    "pubkey": "3f5f1f3cb5cfa4dd7ccb48d39c8252e19d90b145ee940f498eefbb5a5c2ea43c",
-    "sig": "96119a32344fbb883a6427f635d2b5b503058bc24f2bcd214238f7b8f5984f13b7d0279d99a37ae90c07ebf7ebe0b061508547e07e864452c401d0d296fb630f"
+    "pubkey": "6ed727ec56e1198181f3bb0185242b7d4f0c625c845ca9cec3b9ca6d710154f6",
+    "sig": "b93715273986c4509fbb333fefe0b7f1cc2614eefb15f464ad09444e5736c004c0670ce96385e20b7dde1080759c115230d00748cd24026bed534bb9db112000"
   },
   "subject": {
-    "repo_head": "e25546a4583ea6e661b6cc87055a15c3d7d07d0f",
+    "repo_head": "7af399a34bc32db023a14f7185aede7a13ecb63a",
     "tool": "claude-code"
   },
   "version": 1

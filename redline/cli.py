@@ -97,7 +97,7 @@ def cmd_capture(args):
     }
 
     if args.anchor and not os.path.exists(args.anchor):
-        a = anchor_mod.anchor_genesis(args.anchor, head_digest, note="genesis pre-anchor")
+        a = anchor_mod.anchor_genesis(args.anchor, head_digest, note="genesis pre-anchor", seed=seed)
         receipt["anchor"] = {"genesis_head": a["genesis_head"], "anchor_digest": a["anchor_digest"]}
 
     with open(args.out, "w", encoding="utf-8") as f:

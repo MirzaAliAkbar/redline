@@ -43,20 +43,21 @@ def verify_receipt(receipt: dict, repo=None, anchor=None) -> dict:
         return result
     result["checks"]["pubkey"] = (sig.get("pubkey", "") or "")[:16] + "..."
 
-    # 4. anchor (if present): anchor must predate the receipt's first event
+    # 4. anchor (if present): signed + predates first event
     if anchor is not None:
-        first_ts = records[0].get("ts") if records else ""
-        anchored_at = anchor.get("anchored_at", "")
-        # anchor must exist and (if both parseable) predate the first event date
-        if not anchored_at:
-            result["checks"]["anchor"] = "anchor missing timestamp"
+        from .chain import verify_head as _verify_head
+        asig = anchor.get("signature") or {}
+        if not _verify_head(asig.get("pubkey", ""), asig.get("sig", ""), anchor.get("anchor_digest", "")):
+            result["checks"]["anchor"] = "anchor signature invalid"
             result["verdict"] = "FAIL"
             return result
+        first_ts = records[0].get("ts") if records else ""
+        anchored_at = anchor.get("anchored_at", "")
         if first_ts and anchored_at[:10] > first_ts[:10]:
             result["checks"]["anchor"] = "anchor postdates first event"
             result["verdict"] = "FAIL"
             return result
-        result["checks"]["anchor"] = "ok (predates first event)"
+        result["checks"]["anchor"] = "ok (signed, predates first event)"
     else:
         result["checks"]["anchor"] = "not anchored"
 
@@ -87,9 +88,13 @@ def verify_receipt(receipt: dict, repo=None, anchor=None) -> dict:
     else:
         result["checks"]["base_blob"] = "skipped (no repo)"
 
-    # 6. direction-claim guard: count evidence-bearing events
-    direction = [r for r in records if r.get("evidence") and r.get("rule") != "veto"]
+    # 6. direction-claim guard: require >=1 evidence-bearing direction event
+    direction = [r for r in records if r.get("rule") != "veto" and r.get("evidence") and r.get("checker_evidence", True)]
     result["checks"]["direction_events"] = len(direction)
+    if not direction:
+        result["verdict"] = "FAIL"
+        result["checks"]["direction"] = "no evidence-bearing direction event"
+        return result
     result["summary"] = _summary(records)
     return result
 

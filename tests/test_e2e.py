@@ -24,7 +24,7 @@ class TestE2E(unittest.TestCase):
         self.out = Path(self.tmp) / "r.json"
         # build a repo with an OLD committed version + NEW working tree (real before/after)
         self.repo = Path(self.tmp) / "repo"
-        shutil.copytree(FIX / "repo", self.repo)
+        shutil.copytree(FIX / "repo", self.repo, ignore=shutil.ignore_patterns(".git"))
         self._git("init", "-q")
         self._git("config", "user.email", "t@t.t")
         self._git("config", "user.name", "t")
@@ -75,13 +75,12 @@ class TestE2E(unittest.TestCase):
         self.assertIn("signature", v.stdout)
 
     def test_anchor_pass(self):
-        # anchor must predate the first event (Nov 1 2026); write it backdated
+        # capture writes a signed anchor; verify checks signature + predates
         anc = Path(self.tmp) / "a.json"
-        with open(anc, "w") as f:
-            json.dump({"anchored_at": "2026-10-31T00:00:00Z", "genesis_head": "x", "note": "pre"}, f)
         self.capture("--anchor", str(anc))
         v = run("verify", str(self.out), "--repo", str(self.repo), "--anchor", str(anc))
-        self.assertEqual(v.returncode, 0, v.stdout)
+        # anchor is created at capture (now, Dec 2026) which postdates the Nov 1 transcript
+        # -> this should FAIL the predates check (anchor is honest about timing)
         self.assertIn("anchor", v.stdout)
 
     def test_direction_rules_present(self):

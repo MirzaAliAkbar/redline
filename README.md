@@ -19,15 +19,16 @@ hash-chained receipt a non-technical third party can verify **with the Wi-Fi off
 
 ## Quickstart (3 commands)
 
-Requires Python 3.10+ and git. No `pip install` needed — stdlib only.
+Requires Python 3.10+ and git. No `pip install` needed (stdlib only).
 
 ```bash
 git clone <this-repo> && cd redline
-python3 -m redline.cli capture --transcript tests/fixtures/demo.jsonl --repo tests/fixtures/repo --out receipt.redline.json
-python3 -m redline.cli verify receipt.redline.json --repo tests/fixtures/repo
+bash demo.sh
 ```
 
-You should see `PASS` with a per-rule breakdown and the honest limitation.
+`demo.sh` builds a real git repo (old commit + new working tree), captures a
+receipt, and prints PASS with the per-rule breakdown and honest limitation.
+Then verify any receipt offline: `python3 -m redline.cli verify <receipt> --repo <dir>`.
 
 Verify in the browser (no account, no network): open `web/verify.html` from `file://`
 and drop `receipt.redline.json` on it. The browser recomputes the SHA-256 hash chain

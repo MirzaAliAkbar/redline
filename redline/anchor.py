@@ -9,9 +9,9 @@ import os
 from datetime import datetime, timezone
 
 
-def anchor_genesis(path: str, genesis_head: str, note: str = "") -> dict:
-    """Write an anchor record. In a real deployment this is published to an
-    external append-only log; here it is a local file the verifier pins."""
+def anchor_genesis(path: str, genesis_head: str, note: str = "", seed: bytes = None) -> dict:
+    """Write a SIGNED anchor record. The signature prevents silent backdating/tampering."""
+    from .chain import sign_head
     rec = {
         "anchored_at": datetime.now(timezone.utc).isoformat(),
         "genesis_head": genesis_head,
@@ -19,6 +19,9 @@ def anchor_genesis(path: str, genesis_head: str, note: str = "") -> dict:
     }
     blob = json.dumps(rec, sort_keys=True).encode("utf-8")
     rec["anchor_digest"] = hashlib.sha256(blob).hexdigest()
+    if seed is not None:
+        alg, pub, sig = sign_head(rec["anchor_digest"], seed)
+        rec["signature"] = {"alg": alg, "pubkey": pub, "sig": sig}
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
         json.dump(rec, f, indent=2, sort_keys=True)
