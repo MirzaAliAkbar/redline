@@ -29,6 +29,7 @@
 
   <div id="drop" tabindex="0" role="button" aria-label="Choose a redline receipt JSON file">Drop a <code>receipt.redline.json</code> here, or click to choose</div>
   <input id="file" type="file" accept="application/json,.json" hidden>
+  <p style="margin:.5rem 0 0"><button id="demo" type="button">Verify the demo receipt</button> · <a href="receipt.redline.json" download style="color:#6cf">download sample</a></p>
 
   <div id="verdict" role="status" aria-live="polite"></div>
   <div class="checks" id="checks"></div>
@@ -172,6 +173,10 @@ const verdict=document.getElementById("verdict"), checks=document.getElementById
 drop.addEventListener("click",()=>file.click());
 drop.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();file.click();}});
 file.addEventListener("change",()=>{if(file.files[0]) load(file.files[0]);});
+document.getElementById("demo").addEventListener("click",()=>{
+  fetch("receipt.redline.json").then(r=>r.json()).then(receipt=>{const res=verify(receipt);show(res.verdict,res);})
+    .catch(()=>show("FAIL",{parse:"could not load demo receipt"}));
+});
 ["dragover","dragenter"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.style.borderColor="#6cf";}));
 ["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.style.borderColor="";}));
 drop.addEventListener("drop",e=>{if(e.dataTransfer.files[0]) load(e.dataTransfer.files[0]);});
