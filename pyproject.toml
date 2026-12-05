@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "redline"
+version = "0.1.0"
+description = "A receipt for human direction in AI-assisted work. Offline, account-free, no LLM in the trust path."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Byline" }]
+dependencies = []
+
+[project.optional-dependencies]
+sign = ["PyNaCl>=1.5"]
+dev = ["pytest>=7", "PyNaCl>=1.5"]
+
+[project.scripts]
+redline = "redline.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["redline*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

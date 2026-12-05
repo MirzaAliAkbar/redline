@@ -1,0 +1,9 @@
+{"type":"message","timestamp":"2026-11-01T10:00:00Z","message":{"role":"user","content":"build me a pomodoro timer"}}
+{"type":"message","timestamp":"2026-11-01T10:00:05Z","message":{"role":"assistant","content":[{"type":"text","text":"I'll create app.py"},{"type":"tool_use","name":"Write","input":{"file_path":"app.py"}}]}}
+{"type":"message","timestamp":"2026-11-01T10:01:00Z","message":{"role":"user","content":"no, use a work/break cycle of 25/5 not 30/10"}}
+{"type":"message","timestamp":"2026-11-01T10:01:05Z","message":{"role":"assistant","content":[{"type":"tool_use","name":"Edit","input":{"file_path":"app.py"}}]}}
+{"type":"message","timestamp":"2026-11-01T10:02:00Z","message":{"role":"user","content":"add a start/pause button in index.html"}}
+{"type":"message","timestamp":"2026-11-01T10:02:05Z","message":{"role":"assistant","content":[{"type":"tool_use","name":"Write","input":{"file_path":"index.html"}}]}}
+{"type":"message","timestamp":"2026-11-01T10:03:00Z","message":{"role":"user","content":"actually nevermind the button, keep it keyboard only"}}
+{"type":"message","timestamp":"2026-11-01T10:03:05Z","message":{"role":"assistant","content":[{"type":"tool_use","name":"Edit","input":{"file_path":"index.html"}}]}}
+{"type":"message","timestamp":"2026-11-01T10:04:00Z","message":{"role":"user","content":"ship it"}}

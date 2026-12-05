@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+receipt.redline.json
+tampered.redline.json
+badsig.redline.json
+anchored.redline.json
+anchor.json
+badge.svg
+!tests/fixtures/**
