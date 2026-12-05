@@ -1,0 +1,2 @@
+WORK=25
+BREAK=5
