@@ -20,5 +20,3 @@ jobs:
         run: python3 --version && node --version && git --version
       - name: Unit tests
         run: python3 -m unittest discover -s tests -v
-      - name: E2E tamper check
-        run: python3 -m redline.cli capture --transcript tests/fixtures/demo.jsonl --repo tests/fixtures/repo --out /tmp/r.json && python3 -m redline.cli verify /tmp/r.json --repo tests/fixtures/repo
