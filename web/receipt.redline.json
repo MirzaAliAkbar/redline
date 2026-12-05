@@ -1,0 +1,76 @@
+{
+  "events": [
+    {
+      "after_sha": "73b13020aa4866a9f2352c5ba2639aabeaba53fb5d654fd2a9edcf2460ad5579",
+      "before_sha": "62e56b2b205a8aaabc3a5c52adab10dd67925675a695ca6f53fd8037dc76b6dd",
+      "digest": "a680cfd86133de3aefbacba69645d9037c376bbf273a191f81c0e36582185509",
+      "evidence": "user_turn_then_write_on_prior_path",
+      "i": 0,
+      "path": "app.py",
+      "prev": "0000000000000000000000000000000000000000000000000000000000000000",
+      "rule": "uturn",
+      "ts": "2026-11-01",
+      "turn_id": 2
+    },
+    {
+      "after_sha": "ed04ce66bcacd34628c5d69ecc99693b8c7d2404bf1c268cffe18924349620ed",
+      "before_sha": "442b12f2f222e111de24b7b8d2f4ed1441d39c3794b4921c7ea39ffd4487537c",
+      "digest": "efa05d3faea6e03dcc44469822b64c9dbaf7897cc3eb34369a72782ef9b83b43",
+      "evidence": "user_named_novel_path_then_write",
+      "i": 1,
+      "path": "index.html",
+      "prev": "a680cfd86133de3aefbacba69645d9037c376bbf273a191f81c0e36582185509",
+      "rule": "reanchor",
+      "ts": "2026-11-01",
+      "turn_id": 4
+    },
+    {
+      "after_sha": "ed04ce66bcacd34628c5d69ecc99693b8c7d2404bf1c268cffe18924349620ed",
+      "before_sha": "442b12f2f222e111de24b7b8d2f4ed1441d39c3794b4921c7ea39ffd4487537c",
+      "digest": "a08b6cbe39d48f570fd6932a7ffedd14f4a3e5e19651c02e45d8421e512ee027",
+      "evidence": "user_turn_then_write_on_prior_path",
+      "i": 2,
+      "path": "index.html",
+      "prev": "efa05d3faea6e03dcc44469822b64c9dbaf7897cc3eb34369a72782ef9b83b43",
+      "rule": "uturn",
+      "ts": "2026-11-01",
+      "turn_id": 6
+    },
+    {
+      "after_sha": null,
+      "before_sha": null,
+      "digest": "ad0a1f34019fac0847ec287e1a491ae086dfd38c762a8976a0e9c8c7e235f66c",
+      "evidence": "user_turn_no_following_write",
+      "i": 3,
+      "path": "",
+      "prev": "a08b6cbe39d48f570fd6932a7ffedd14f4a3e5e19651c02e45d8421e512ee027",
+      "rule": "veto",
+      "ts": "2026-11-01",
+      "turn_id": 8
+    }
+  ],
+  "head_digest": "ad0a1f34019fac0847ec287e1a491ae086dfd38c762a8976a0e9c8c7e235f66c",
+  "limitation": "Redline proves a human turn structurally preceded and changed this artifact. It does not prove the turn was sincere, informed, or that the human understood what they rejected. Forgery is made expensive, not impossible. This receipt makes your process legible and checkable; it does not prove you wrote it.",
+  "policy": {
+    "anchor": false,
+    "checkers": [],
+    "preregistered": false,
+    "rules": [
+      "uturn",
+      "reanchor",
+      "constraint",
+      "veto"
+    ]
+  },
+  "schema": "redline.receipt/1",
+  "signature": {
+    "alg": "ed25519",
+    "pubkey": "7b1b39ab8b667dc5bc44414e6f5006d3e496c66cd39d862b3df85890ff6f02d2",
+    "sig": "a072b7434053d0d7b2b1bf6a9d62df5b5560ec986cfb8a032601c26b6888cd669f3b25072008cdd71228d6fd41477279b111b14a0e6cd73ce7a22f88f585d809"
+  },
+  "subject": {
+    "repo_head": "c48d3f189861a7147d3e9aed572791962b5999ce",
+    "tool": "claude-code"
+  },
+  "version": 1
+}

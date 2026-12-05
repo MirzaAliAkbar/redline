@@ -9,3 +9,4 @@ anchored.redline.json
 anchor.json
 badge.svg
 !tests/fixtures/**
+!web/receipt.redline.json
