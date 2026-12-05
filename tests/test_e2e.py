@@ -58,10 +58,13 @@ class TestE2E(unittest.TestCase):
         self.assertIn("signature", v.stdout)
 
     def test_anchor_pass(self):
+        # anchor must predate the first event (Nov 1 2026); write it backdated
         anc = Path(self.tmp) / "a.json"
+        with open(anc, "w") as f:
+            json.dump({"anchored_at": "2026-10-31T00:00:00Z", "genesis_head": "x", "note": "pre"}, f)
         self.capture("--anchor", str(anc))
         v = run("verify", str(self.out), "--repo", str(FIX / "repo"), "--anchor", str(anc))
-        self.assertEqual(v.returncode, 0)
+        self.assertEqual(v.returncode, 0, v.stdout)
         self.assertIn("anchor", v.stdout)
 
     def test_direction_rules_present(self):

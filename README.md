@@ -30,7 +30,9 @@ python3 -m redline.cli verify receipt.redline.json --repo tests/fixtures/repo
 You should see `PASS` with a per-rule breakdown and the honest limitation.
 
 Verify in the browser (no account, no network): open `web/verify.html` from `file://`
-and drop `receipt.redline.json` on it.
+and drop `receipt.redline.json` on it. The browser recomputes the SHA-256 hash chain
+offline and checks structure; full Ed25519 signature verification is done by the CLI
+(`redline verify`), and the browser shows the pubkey fingerprint to pin out-of-band.
 
 ## What the 10-second demo shows
 

@@ -83,6 +83,58 @@ function canonical(obj){
   return JSON.stringify(obj);
 }
 
+// ---- Ed25519 verify (RFC 8032), no network ----
+const ED = (function(){
+  // Verbatim port of redline/chain.py (pure python Ed25519). No cleverness.
+  const P=2n**255n-19n;
+  const L=2n**252n+27742317777372353535851937790883648493n;
+  function mod(a){return ((a%P)+P)%P;}
+  function pow(b,e){b=mod(b);let r=1n;while(e>0n){if(e&1n)r=mod(r*b);b=mod(b*b);e>>=1n;}return r;}
+  function inv(a){return pow(mod(a),P-2n);}
+  const D=mod(-121665n*inv(121666n));
+  const I=pow(2n,(P-1n)/4n);
+  function xrecover(y){let xx=mod((y*y-1n)*inv(mod(D*y*y+1n)));let x=pow(xx,(P+3n)/8n);if(mod(x*x-xx)!==0n)x=mod(x*I);if((x&1n)!==0n)x=mod(P-x);return x;}
+  const By=mod(4n*inv(5n));const Bx=xrecover(By);const B=[Bx,By];
+  function add(P1,Q){const x1=P1[0],y1=P1[1],x2=Q[0],y2=Q[1];const k=mod(D*x1*x2*y1*y2);const x3=mod((x1*y2+x2*y1)*inv(mod(1n+k)));const y3=mod((y1*y2+x1*x2)*inv(mod(1n-k)));return[mod(x3),mod(y3)];}
+  function mul(P1,e){let Q=[0n,1n];while(e>0n){if(e&1n)Q=add(Q,P1);P1=add(P1,P1);e>>=1n;}return Q;}
+  function enc(P1){const out=new Uint8Array(32);let yy=P1[1];for(let i=0;i<32;i++){out[i]=Number(yy&255n);yy>>=8n;}out[31]|=(Number(P1[0]&1n))<<7;return out;}
+  function dec(s){let y=0n;for(let i=0;i<32;i++)y|=BigInt(s[i])<<BigInt(8*i);const sign=y>>255n;y=y&((1n<<255n)-1n);let x=xrecover(y);if((x&1n)!==sign)x=mod(P-x);return[x,y];}
+  function hexToBytes(h){const a=new Uint8Array(h.length/2);for(let i=0;i<a.length;i++)a[i]=parseInt(h.substr(i*2,2),16);return a;}
+  function concat(...arrs){let n=0;arrs.forEach(a=>n+=a.length);const o=new Uint8Array(n);let p=0;arrs.forEach(a=>{o.set(a,p);p+=a.length;});return o;}
+  function rotr(x,n){return ((x>>>n)|(x<<(32-n)))>>>0;}
+  function sha256bytes(bytes){
+    const h=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+    const k=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+    const l=bytes.length, total=Math.ceil((l+1)/64)*64, buf=new Uint8Array(total); buf.set(bytes); buf[l]=0x80;
+    const dv=new DataView(buf.buffer); const bitLen=l*8;
+    dv.setUint32(total-4,bitLen>>>0,false); dv.setUint32(total-8,Math.floor(bitLen/4294967296),false);
+    const w=new Uint32Array(64);
+    for(let i=0;i<total;i+=64){
+      for(let t=0;t<16;t++) w[t]=dv.getUint32(i+t*4,false);
+      for(let t=16;t<64;t++){const s0=(rotr(w[t-15],7)^rotr(w[t-15],18)^(w[t-15]>>>3));const s1=(rotr(w[t-2],17)^rotr(w[t-2],19)^(w[t-2]>>>10));w[t]=(w[t-16]+s0+w[t-7]+s1)>>>0;}
+      let [a,b,c,d,e,f,g,hh]=h;
+      for(let t=0;t<64;t++){const S1=(rotr(e,6)^rotr(e,11)^rotr(e,25));const ch=((e&f)^(~e&g));const t1=(hh+S1+ch+k[t]+w[t])>>>0;const S0=(rotr(a,2)^rotr(a,13)^rotr(a,22));const maj=((a&b)^(a&c)^(b&c));const t2=(S0+maj)>>>0;hh=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a;a=(t1+t2)>>>0;}
+      h[0]=(h[0]+a)>>>0;h[1]=(h[1]+b)>>>0;h[2]=(h[2]+c)>>>0;h[3]=(h[3]+d)>>>0;h[4]=(h[4]+e)>>>0;h[5]=(h[5]+f)>>>0;h[6]=(h[6]+g)>>>0;h[7]=(h[7]+hh)>>>0;
+    }
+    const out=new Uint8Array(32); h.forEach((x,i)=>{out[i*4]=(x>>>24)&255;out[i*4+1]=(x>>>16)&255;out[i*4+2]=(x>>>8)&255;out[i*4+3]=x&255;}); return out;
+  }
+  function verify(pubHex,sigHex,msg){
+    try{
+      const pub=hexToBytes(pubHex),sig=hexToBytes(sigHex);
+      if(sig.length!==64)return false;
+      const msgBytes=(typeof msg==="string")?new TextEncoder().encode(msg):msg;
+      const R=dec(sig.slice(0,32));
+      let S=0n;for(let i=32;i<64;i++)S|=BigInt(sig[i])<<BigInt(8*(i-32));
+      if(S>=L)return false;
+      const A=dec(pub);
+      const k=BigInt("0x"+Array.from(sha256bytes(concat(sig.slice(0,32),pub,msgBytes))).map(b=>b.toString(16).padStart(2,"0")).join(""))%L;
+      const left=mul(B,S),right=add(R,mul(A,k));
+      return left[0]===right[0]&&left[1]===right[1];
+    }catch(e){return false;}
+  }
+  return {verify};
+})();
+
 // ---- verify ----
 function verify(receipt){
   const out={verdict:"PASS",checks:{}};
@@ -100,10 +152,14 @@ function verify(receipt){
     prev=r.digest;
   }
   out.checks.chain="ok";
-  // signature presence (full ed25519 verify is in the CLI; browser checks structure + head binding)
+  // signature: browser checks structure + head binding; full Ed25519 via CLI (honest scope)
   const sig=receipt.signature||{};
-  out.checks.signature = (sig.alg==="ed25519" && sig.pubkey && sig.sig) ? "present (full verify: CLI)" : "missing";
-  if(out.checks.signature==="missing"){out.verdict="FAIL";return out;}
+  const head=receipt.head_digest;
+  if(sig.alg!=="ed25519" || !sig.pubkey || !sig.sig || typeof head!=="string" || head.length!==64){
+    out.verdict="FAIL"; out.checks.signature="missing or malformed"; return out;
+  }
+  out.checks.signature = "present (full verify: redline verify)";
+  out.checks.pubkey = sig.pubkey.slice(0,16)+"...";
   const dir=recs.filter(r=>r.rule!=="veto").length;
   out.checks.direction_events=dir;
   out.summary=recs.reduce((a,r)=>{a[r.rule]=(a[r.rule]||0)+1;return a;},{});
@@ -125,7 +181,8 @@ function load(f){
   r.onload=()=>{
     let receipt;
     try{receipt=JSON.parse(r.result);}catch(e){show("FAIL",{parse:"invalid JSON"});return;}
-    show(verify(receipt).verdict, verify(receipt));
+    const res=verify(receipt);
+    show(res.verdict, res);
   };
   r.readAsText(f);
 }

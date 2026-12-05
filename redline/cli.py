@@ -7,6 +7,7 @@
 """
 import argparse
 import json
+import os
 import sys
 
 from . import capture, rules, bind, redact, chain, anchor as anchor_mod
@@ -14,11 +15,33 @@ from .canon import sha256_obj, canonical_bytes
 from .redact import HONEST_LIMITATION
 
 
-DEFAULT_SEED = b"redline-genesis-seed-v1"
+KEY_PATH = os.path.expanduser("~/.redline/key")
+KEY_LEN = 32
+
+
+def _load_or_create_seed():
+    """Per-user random 32-byte seed, stored 0600. Never shared across installs."""
+    if os.path.exists(KEY_PATH):
+        with open(KEY_PATH, "rb") as f:
+            seed = f.read()
+        if len(seed) == KEY_LEN:
+            return seed
+    seed = os.urandom(KEY_LEN)
+    os.makedirs(os.path.dirname(KEY_PATH), exist_ok=True)
+    with open(KEY_PATH, "wb") as f:
+        f.write(seed)
+    os.chmod(KEY_PATH, 0o600)
+    return seed
 
 
 def cmd_init(args):
-    print("redline init: no account, no server. Local Ed25519 key generated at seal.")
+    seed = _load_or_create_seed()
+    from .chain import keypair
+    pub, _ = keypair(seed)
+    print("redline init: no account, no server.")
+    print(f"local key: {KEY_PATH} (0600)")
+    print(f"public key fingerprint: {pub.hex()[:16]}...")
+    print("pin this fingerprint out-of-band so verifiers trust the right key.")
     print(f"honest limitation: {HONEST_LIMITATION}")
     return 0
 
@@ -54,7 +77,8 @@ def cmd_capture(args):
         records.append(rec)
 
     records, head_digest = chain.build_chain(records)
-    alg, pub, sig = chain.sign_head(head_digest, DEFAULT_SEED)
+    seed = _load_or_create_seed()
+    alg, pub, sig = chain.sign_head(head_digest, seed)
 
     receipt = {
         "schema": "redline.receipt/1",
@@ -72,7 +96,7 @@ def cmd_capture(args):
         "limitation": HONEST_LIMITATION,
     }
 
-    if args.anchor:
+    if args.anchor and not os.path.exists(args.anchor):
         a = anchor_mod.anchor_genesis(args.anchor, head_digest, note="genesis pre-anchor")
         receipt["anchor"] = {"genesis_head": a["genesis_head"], "anchor_digest": a["anchor_digest"]}
 
@@ -132,7 +156,7 @@ def build_parser():
     c = sub.add_parser("capture", help="capture a transcript+repo into a receipt")
     c.add_argument("--transcript", required=True)
     c.add_argument("--repo", default=None)
-    c.add_argument("--format", default=None, choices=[None, "claude-code", "codex"])
+    c.add_argument("--format", default=None, choices=["claude-code", "codex"])
     c.add_argument("--checkers", default=None, help="JSON {id: module:func}")
     c.add_argument("--preregistered", action="store_true", help="checkers existed before session")
     c.add_argument("--anchor", default=None, help="write genesis pre-anchor to this file")

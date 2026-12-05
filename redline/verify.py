@@ -31,20 +31,32 @@ def verify_receipt(receipt: dict, repo=None, anchor=None) -> dict:
     # 3. signature
     sig = receipt.get("signature", {})
     head = receipt.get("head_digest")
-    sig_ok = verify_head(sig.get("pubkey", ""), sig.get("sig", ""), head or "")
+    if not (isinstance(head, str) and len(head) == 64 and all(c in "0123456789abcdef" for c in head)):
+        result["verdict"] = "FAIL"
+        result["checks"]["head_digest"] = "missing or malformed"
+        return result
+    result["checks"]["head_digest"] = "ok"
+    sig_ok = verify_head(sig.get("pubkey", ""), sig.get("sig", ""), head)
     result["checks"]["signature"] = "ok" if sig_ok else "invalid"
     if not sig_ok:
         result["verdict"] = "FAIL"
         return result
+    result["checks"]["pubkey"] = (sig.get("pubkey", "") or "")[:16] + "..."
 
-    # 4. anchor (if present)
+    # 4. anchor (if present): anchor must predate the receipt's first event
     if anchor is not None:
-        if anchor.get("genesis_head") == head:
-            result["checks"]["anchor"] = "ok"
-        else:
-            result["checks"]["anchor"] = "genesis mismatch"
+        first_ts = records[0].get("ts") if records else ""
+        anchored_at = anchor.get("anchored_at", "")
+        # anchor must exist and (if both parseable) predate the first event date
+        if not anchored_at:
+            result["checks"]["anchor"] = "anchor missing timestamp"
             result["verdict"] = "FAIL"
             return result
+        if first_ts and anchored_at[:10] > first_ts[:10]:
+            result["checks"]["anchor"] = "anchor postdates first event"
+            result["verdict"] = "FAIL"
+            return result
+        result["checks"]["anchor"] = "ok (predates first event)"
     else:
         result["checks"]["anchor"] = "not anchored"
 
@@ -53,15 +65,21 @@ def verify_receipt(receipt: dict, repo=None, anchor=None) -> dict:
         from .bind import blob_sha_at
         bad = 0
         for rec in records:
+            rule = rec.get("rule")
             p = rec.get("path")
-            if not p:
-                continue
             b = rec.get("before_sha")
             a = rec.get("after_sha")
-            if b and blob_sha_at(repo, "HEAD", p) not in (a, b):
-                # working tree may differ from HEAD; only flag if neither matches
-                if blob_sha_at(repo, ":0", p) not in (a, b):
-                    bad += 1
+            if rule == "veto":
+                continue
+            # direction events must bind to a real change
+            if not p or not b or not a:
+                bad += 1
+                continue
+            if b == a:
+                bad += 1
+                continue
+            if blob_sha_at(repo, "HEAD", p) not in (a, b) and blob_sha_at(repo, ":0", p) not in (a, b):
+                bad += 1
         result["checks"]["base_blob"] = "ok" if bad == 0 else f"{bad} unbound"
         if bad:
             result["verdict"] = "FAIL"

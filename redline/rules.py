@@ -29,51 +29,61 @@ def rule_uturn(turns):
             for op in t.ops:
                 prior_assistant_paths.add(op.path)
         elif t.role == "user":
-            later = _first_op_after(turns, t.turn_id)
-            if later is None:
-                continue
-            for p in prior_assistant_paths:
-                if _paths_overlap(p, later.path):
-                    events.append({
-                        "rule": "uturn",
-                        "turn_id": t.turn_id,
-                        "ts": t.ts,
-                        "path": later.path,
-                        "evidence": "user_turn_then_write_on_prior_path",
-                    })
+            hit = None
+            for op in _ops_after(turns, t.turn_id):
+                for p in prior_assistant_paths:
+                    if _paths_overlap(p, op.path):
+                        hit = op
+                        break
+                if hit:
                     break
+            if hit:
+                events.append({
+                    "rule": "uturn",
+                    "turn_id": t.turn_id,
+                    "ts": t.ts,
+                    "path": hit.path,
+                    "evidence": "user_turn_then_write_on_prior_path",
+                })
     return events
 
 
 def rule_reanchor(turns, window=6):
     """2. Re-anchor: user turn names a path/symbol not in any prior assistant
-    payload, followed within N ops by a write touching it."""
+    payload, followed within `window` ops by a write touching it."""
     events = []
     seen_assistant_paths = set()
-    op_index = 0
+    op_count = 0
     for t in turns:
         if t.role == "assistant":
             for op in t.ops:
                 seen_assistant_paths.add(op.path)
-                op_index += 1
+                op_count += 1
         elif t.role == "user":
             named = _paths_in_text(t.text)
             novel = [p for p in named if not any(_paths_overlap(p, s) for s in seen_assistant_paths)]
             if not novel:
                 continue
-            later = _first_op_after(turns, t.turn_id)
-            if later is None:
-                continue
-            for p in novel:
-                if _paths_overlap(p, later.path):
-                    events.append({
-                        "rule": "reanchor",
-                        "turn_id": t.turn_id,
-                        "ts": t.ts,
-                        "path": later.path,
-                        "evidence": "user_named_novel_path_then_write",
-                    })
+            start = op_count
+            hit = None
+            for op in _ops_after(turns, t.turn_id):
+                op_count += 1
+                if op_count - start > window:
                     break
+                for p in novel:
+                    if _paths_overlap(p, op.path):
+                        hit = op
+                        break
+                if hit:
+                    break
+            if hit:
+                events.append({
+                    "rule": "reanchor",
+                    "turn_id": t.turn_id,
+                    "ts": t.ts,
+                    "path": hit.path,
+                    "evidence": "user_named_novel_path_then_write",
+                })
     return events
 
 
@@ -122,10 +132,17 @@ def rule_veto(turns):
     return events
 
 
-def _first_op_after(turns, turn_id):
+def _ops_after(turns, turn_id):
+    """All ops in turns after turn_id, in order."""
     for t in turns:
-        if t.turn_id > turn_id and t.ops:
-            return t.ops[0]
+        if t.turn_id > turn_id:
+            for op in t.ops:
+                yield op
+
+
+def _first_op_after(turns, turn_id):
+    for op in _ops_after(turns, turn_id):
+        return op
     return None
 
 

@@ -69,9 +69,13 @@ def _sha512(b):
 
 def keypair(seed: bytes):
     h = _sha512(seed)
-    a = int.from_bytes(h[:32], "little")
+    a = bytearray(h[:32])
+    a[0] &= 248
+    a[31] &= 127
+    a[31] |= 64
+    a = int.from_bytes(bytes(a), "little")
     A = _scalarmult(_B, a)
-    return _encodepoint(A), (h[:32], a, A)
+    return _encodepoint(A), (h, a, A)
 
 
 def sign(seed: bytes, msg: bytes):
@@ -126,8 +130,8 @@ def verify_chain(records):
     return True, len(records), "ok"
 
 
-def sign_head(head_digest: str, seed: bytes = b"redline-genesis-seed-v1"):
-    """Sign head_digest. Returns (alg, pubkey_hex, sig_hex)."""
+def sign_head(head_digest: str, seed: bytes):
+    """Sign head_digest with the given per-user seed. Returns (alg, pubkey_hex, sig_hex)."""
     pub, sig = sign(seed, head_digest.encode("ascii"))
     return "ed25519", pub.hex(), sig.hex()
 
